@@ -74,6 +74,13 @@
   .sug-body p:last-child { margin-bottom: 0; }
   .sug-body strong { color: var(--text); font-weight: 700; }
   .sug-warn { color: var(--red); font-weight: 600; }
+  .talk { width: 100%; border-collapse: collapse; font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--text-muted); }
+  .talk th { text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 0 6px 8px; }
+  .talk td { padding: 10px 6px; border-top: 0.5px solid var(--border); vertical-align: top; }
+  .talk td:first-child { color: var(--text); font-weight: 700; }
+  .talk td.nb, .talk th.nb { white-space: nowrap; }
+  @media (max-width: 350px) { .talk td.nb, .talk th.nb { white-space: normal; } }
+  .talk tr.on td { background: rgba(214,0,0,0.16); color: var(--text); }
   .footer { margin-top: 3rem; text-align: center; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-dim); }
 </style>
 </head>
@@ -111,6 +118,7 @@
       <button class="toggle-btn" id="btn-test-bike" onclick="setTestMethod('bike')">Bike</button>
       <button class="toggle-btn" id="btn-test-walk" onclick="setTestMethod('walk')">Caminhada</button>
       <button class="toggle-btn" id="btn-test-step" onclick="setTestMethod('step')">Step (obesidade)</button>
+      <button class="toggle-btn" id="btn-test-none" style="grid-column:1 / -1;" onclick="setTestMethod('none')">Sem teste (só FC de repouso)</button>
     </div>
   </div>
 
@@ -233,6 +241,47 @@
   </div>
 
 
+  <div id="field-test-none" style="display:none;">
+    <div class="section-label">Sem teste</div>
+    <div class="card">
+      <div class="instrucoes">
+        Para quem não pode fazer nenhum dos testes. Usa <strong>idade</strong>, <strong>FC de repouso</strong> e <strong>rotina atual</strong> para uma faixa inicial conservadora. Não estima VO2 máx nem classifica o condicionamento. Assim que ela puder fazer um teste, refaça por ele.
+      </div>
+      <div class="note show" style="margin-bottom:14px;">
+        <strong>Antes de prescrever:</strong> se ela não pode testar por doença cardíaca, metabólica ou renal, ou sente dor no peito, tontura, desmaio, palpitação ou falta de ar fora do normal, só prescreva com liberação do médico dela.
+      </div>
+      <div class="field">
+        <label>Usa remédio que altera os batimentos (ex.: betabloqueador), tem arritmia ou marca-passo, ou está grávida?</label>
+        <div class="toggle-row" style="margin-bottom:0;">
+          <button class="toggle-btn" id="btn-fc-ok" onclick="setFcConfiavel(true)">Não</button>
+          <button class="toggle-btn" id="btn-fc-nao" onclick="setFcConfiavel(false)">Sim ou não sei</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Rotina de exercício nos últimos 3 meses</label>
+        <div class="toggle-row" style="margin-bottom:0;">
+          <button class="toggle-btn" id="btn-nivel-parada" onclick="setNivel('parada')">Parada</button>
+          <button class="toggle-btn" id="btn-nivel-irregular" onclick="setNivel('irregular')">1 a 2x/sem ou irregular</button>
+          <button class="toggle-btn" id="btn-nivel-regular" onclick="setNivel('regular')">3x/sem ou mais</button>
+        </div>
+      </div>
+      <div class="info-pill" id="none-info"></div>
+    </div>
+    <div class="section-label">Teste da fala (talk test)</div>
+    <div class="card">
+      <table class="talk">
+        <thead><tr><th>Esforço</th><th>Durante o cardio, ela</th><th class="nb">Borg</th><th class="nb">% reserva</th></tr></thead>
+        <tbody>
+          <tr id="talk-leve"><td>Leve</td><td>Conversa à vontade e consegue até cantar</td><td class="nb">9 a 11</td><td class="nb">30 a 39</td></tr>
+          <tr id="talk-moderado"><td>Moderado</td><td>Conversa, mas não consegue cantar</td><td class="nb">12 a 13</td><td class="nb">40 a 59</td></tr>
+          <tr id="talk-forte"><td>Forte</td><td>Só fala poucas palavras antes de parar para respirar</td><td class="nb">14 a 17</td><td class="nb">60 a 89</td></tr>
+        </tbody>
+      </table>
+      <div class="info-pill" id="talk-info"></div>
+    </div>
+  </div>
+
+  <div id="bloco-fc">
   <div class="section-label">FC máxima</div>
   <div class="card">
     <div class="note" id="note-fcmax-submax">
@@ -243,7 +292,7 @@
       <button class="toggle-btn" id="btn-gulati" onclick="setMode('gulati')">Gulati (estimada)</button>
     </div>
     <div class="field" id="field-cooper">
-      <label>FC nos últimos 30s do Cooper (bpm)</label>
+      <label id="lbl-fcmax">FC nos últimos 30s do Cooper (bpm)</label>
       <input type="number" id="fc-max-cooper" placeholder="ex: 185" min="100" max="220">
     </div>
     <div id="field-gulati" style="display:none;">
@@ -265,11 +314,11 @@
       <div class="pct-section-label">Aeróbico em jejum</div>
       <div class="field">
         <label>Mínimo (%)</label>
-        <input type="number" id="jejum-min" placeholder="—" min="40" max="95">
+        <input type="number" id="jejum-min" placeholder="—" min="30" max="95">
       </div>
       <div class="field">
         <label>Máximo (%)</label>
-        <input type="number" id="jejum-max" placeholder="—" min="40" max="95">
+        <input type="number" id="jejum-max" placeholder="—" min="30" max="95">
       </div>
       <div class="pct-section-label">Aeróbico alimentada</div>
       <div class="field">
@@ -309,6 +358,8 @@
       </div>
     </div>
     <div class="info-pill" id="zona-info"></div>
+  </div>
+
   </div>
 
   <div class="error" id="error-msg">Preencha todos os campos antes de calcular.</div>
@@ -355,7 +406,7 @@
 
     <div class="result-card" id="sugestao-card" style="display:none;">
       <div class="result-header">
-        <span class="result-title">Sugestão pelo teste</span>
+        <span class="result-title" id="sug-title">Sugestão pelo teste</span>
         <span class="fc-badge" id="sug-badge"></span>
       </div>
       <div class="sug-body" id="sug-body"></div>
@@ -363,11 +414,11 @@
 
     <div class="instrucoes">
       <strong>Se treinar 2x no dia:</strong> cardio na 1ª sessão, musculação na 2ª, com no mínimo 6h de intervalo.<br><br>
-      <strong>Se treinar 1x no dia:</strong> cardio sempre após a musculação. Exceção: aeróbico leve pode ser feito antes sem prejuízo (zona de bpm do AEJ). Prefira a bike após treinos de pernas.
+      <strong>Se treinar 1x no dia:</strong> cardio sempre após a musculação. Exceção: aeróbico leve pode ser feito antes sem prejuízo (mesma intensidade do AEJ). Prefira a bike após treinos de pernas.
     </div>
 
     <div class="note" id="note-gulati">
-      <strong>Atenção:</strong> FC máxima estimada pela fórmula Gulati. Substituir pelo valor medido no Cooper no próximo ciclo.
+      <strong>Atenção:</strong> <span id="note-gulati-txt"></span>
     </div>
     <button class="copy-btn" id="copy-btn" onclick="copiar()">Copiar resultado</button>
   </div>
@@ -469,8 +520,107 @@ function atualizarGulati() {
     pill.classList.add('show');
     return;
   }
-  pill.innerHTML = 'FC máx estimada (Gulati): <span class="highlight">' + Math.round(206 - (0.88 * idade)) + ' bpm</span>';
+  var est = fcMaxPorIdade(idade);
+  pill.innerHTML = 'FC máx estimada (' + est.nome + '): <span class="highlight">' + est.fcMax + ' bpm</span>';
   pill.classList.add('show');
+}
+
+// ---- Sem teste ----
+// Percentuais dentro das bandas do ACSM (% da FC de reserva: leve 30-39, moderado 40-59, vigoroso 60-89),
+// começando leve para quem está parada. O nível "regular" usa a linha mais baixa da tabela da equipe.
+// A divisão por rotina e por modalidade é adaptação da calculadora, não uma tabela publicada.
+var NIVEIS = {
+  parada:    { rotulo: 'parada',                    jejumMin: 30, jejumMax: 39, alimMin: 40, alimMax: 50, borgJejum: '9 a 11',  borgAlim: '12 a 13' },
+  irregular: { rotulo: '1 a 2x/sem ou irregular',   jejumMin: 40, jejumMax: 50, alimMin: 45, alimMax: 59, borgJejum: '12 a 13', borgAlim: '12 a 13' },
+  regular:   { rotulo: '3x/sem ou mais',            jejumMin: 55, jejumMax: 65, alimMin: 60, alimMax: 68, borgJejum: '12 a 13', borgAlim: '12 a 13' }
+};
+var CAMPOS_PCT = ['jejum-min', 'jejum-max', 'alim-min', 'alim-max', 'hiit-min', 'hiit-max'];
+var fcConfiavel = null; // true = pode usar bpm; false = remédio, arritmia, marca-passo, gestação ou "não sei"
+var nivelAtual = null;
+var modeAntesSemTeste = 'cooper';
+
+function semTeste() { return testMethod === 'none'; }
+function porEsforco() { return semTeste() && fcConfiavel === false; }
+
+function setFcConfiavel(v) {
+  fcConfiavel = v;
+  el('btn-fc-ok').classList.toggle('active', v === true);
+  el('btn-fc-nao').classList.toggle('active', v === false);
+  atualizarSemTeste();
+}
+
+function setNivel(n) {
+  nivelAtual = n;
+  Object.keys(NIVEIS).forEach(function(k) { el('btn-nivel-' + k).classList.toggle('active', k === n); });
+  preencherSemTeste();
+  atualizarSemTeste();
+}
+
+function limparPct() { CAMPOS_PCT.forEach(function(id) { el(id).value = ''; }); }
+
+function preencherSemTeste() {
+  limparPct();
+  if (!nivelAtual) return;
+  var n = NIVEIS[nivelAtual];
+  el('jejum-min').value = n.jejumMin;
+  el('jejum-max').value = n.jejumMax;
+  el('alim-min').value = n.alimMin;
+  el('alim-max').value = n.alimMax;
+}
+
+// Linhas do teste da fala que cada modalidade prescrita alcança. Sem bpm, nunca passa do moderado.
+var FALA = {
+  leve: 'conversa à vontade e consegue até cantar',
+  moderado: 'conversa, mas não consegue cantar',
+  limite: 'ainda fala frases curtas; se só saírem poucas palavras, passou do ponto'
+};
+function falaDe(chave) {
+  if (nivelAtual === 'parada' && chave === 'jejum') return 'leve';
+  if (nivelAtual === 'regular' && !porEsforco()) return 'limite';
+  return 'moderado';
+}
+function atualizarTalk() {
+  var j = nivelAtual ? falaDe('jejum') : '', a = nivelAtual ? falaDe('alim') : '';
+  el('talk-leve').classList.toggle('on', j === 'leve');
+  el('talk-moderado').classList.toggle('on', !!nivelAtual);
+  el('talk-forte').classList.remove('on');
+  var pill = el('talk-info');
+  pill.classList.toggle('show', !!nivelAtual);
+  if (!nivelAtual) return;
+  pill.innerHTML = j === a
+    ? '<span class="highlight">Jejum e alimentada:</span> ' + FALA[j] + '.'
+    : '<span class="highlight">Jejum:</span> ' + FALA[j] + '.<br><span class="highlight">Alimentada:</span> ' + FALA[a] + '.';
+}
+function falaCopia() {
+  var t = { leve: 'você conversa à vontade e consegue até cantar', moderado: 'você conversa, mas não consegue cantar',
+            limite: 'você ainda fala frases curtas' };
+  return 'TESTE DA FALA (faça durante o cardio)\n'
+    + 'Aeróbico em jejum: ' + t[falaDe('jejum')] + '.\n'
+    + 'Aeróbico alimentada: ' + t[falaDe('alim')] + '.\n'
+    + 'Se só saírem poucas palavras antes de parar para respirar, diminua o ritmo';
+}
+
+function atualizarSemTeste() {
+  atualizarTalk();
+  el('bloco-fc').style.display = porEsforco() ? 'none' : 'block';
+  var pill = el('none-info');
+  if (!semTeste() || (fcConfiavel === null && !nivelAtual)) { pill.classList.remove('show'); return; }
+  if (porEsforco()) {
+    pill.innerHTML = '<span class="highlight">Sem bpm para ela.</span> O batimento não reflete o esforço de forma confiável nesses casos. A prescrição sai pela escala de Borg (6 a 20) e pelo teste da fala.'
+      + (nivelAtual ? '' : '<br>Escolha a rotina de exercício.');
+  } else {
+    pill.innerHTML = nivelAtual
+      ? 'Percentuais preenchidos para: <span class="highlight">' + NIVEIS[nivelAtual].rotulo + '</span>. HIIT fica em branco: sem teste, não é sugerido.'
+        + (fcConfiavel === null ? '<br>Responda à pergunta sobre remédio, arritmia e gestação.' : '')
+      : 'Escolha a rotina de exercício.';
+  }
+  pill.classList.add('show');
+}
+
+// FC máx por idade. Sem teste: Gulati para mulher, Tanaka para homem. Nos testes, segue Gulati como antes.
+function fcMaxPorIdade(idade) {
+  if (semTeste() && sexoAluna === 'M') return { fcMax: Math.round(208 - (0.7 * idade)), nome: 'Tanaka' };
+  return { fcMax: Math.round(206 - (0.88 * idade)), nome: 'Gulati' };
 }
 
 function refazerTesteAtual() {
@@ -719,7 +869,24 @@ function onStepInput() {
 }
 
 function setTestMethod(m) {
+  var anterior = testMethod;
   testMethod = m;
+  if (m === 'none' && anterior !== 'none') {
+    modeAntesSemTeste = mode;
+    setMode('gulati');
+    preencherSemTeste();
+  } else if (m !== 'none' && anterior === 'none') {
+    // Não deixa percentuais do modo sem teste sobrarem no teste escolhido.
+    setMode(modeAntesSemTeste);
+    limparPct();
+    refazerTesteAtual();
+  }
+  document.getElementById('btn-test-none').classList.toggle('active', m === 'none');
+  document.getElementById('field-test-none').style.display = m === 'none' ? 'block' : 'none';
+  document.getElementById('btn-cooper').textContent = m === 'none' ? 'Medida antes' : 'Cooper (medida)';
+  document.getElementById('btn-gulati').textContent = m === 'none' ? 'Estimada pela idade' : 'Gulati (estimada)';
+  document.getElementById('lbl-fcmax').textContent = m === 'none' ? 'FC máx medida em teste máximo (bpm)' : 'FC nos últimos 30s do Cooper (bpm)';
+  atualizarSemTeste();
   document.getElementById('btn-test-cooper').classList.toggle('active', m === 'cooper');
   document.getElementById('btn-test-bike').classList.toggle('active', m === 'bike');
   document.getElementById('btn-test-walk').classList.toggle('active', m === 'walk');
@@ -760,11 +927,12 @@ function getFcMax() {
   }
   var idade = getIdade();
   if (isNaN(idade)) return null;
-  return { fcMax: Math.round(206 - (0.88 * idade)), isGulati: true };
+  var est = fcMaxPorIdade(idade);
+  return { fcMax: est.fcMax, isGulati: true, formula: est.nome };
 }
 
 function atualizarNotaFcMax() {
-  el('note-fcmax-submax').classList.toggle('show', testMethod !== 'cooper' && mode === 'cooper');
+  el('note-fcmax-submax').classList.toggle('show', testMethod !== 'cooper' && !semTeste() && mode === 'cooper');
 }
 
 // ---- Zona desejada (livre) ----
@@ -811,7 +979,7 @@ function atualizarZonaLivre() {
   }
   pill.innerHTML = esc(z.nome) + ' (' + textoPct(z) + ' da reserva): <span class="highlight">'
     + bpmFaixa(z, fc.fcMax, fcRep) + ' bpm</span>'
-    + (fc.isGulati ? '<br>FC máx estimada (Gulati): ' + fc.fcMax + ' bpm.' : '');
+    + (fc.isGulati ? '<br>FC máx estimada (' + fc.formula + '): ' + fc.fcMax + ' bpm.' : '');
   pill.classList.add('show');
 }
 
@@ -919,6 +1087,58 @@ function montarSugestao(fc, fcRep, aplicado, z) {
   card.style.display = 'block';
 }
 
+var SINAIS_PARAR = 'Pare e nos avise se sentir dor no peito, tontura, palpitação ou falta de ar fora do normal.';
+
+function textoInstrucoes() {
+  return 'Se treinar 2x no dia: cardio na 1ª sessão, musculação na 2ª, com no mínimo 6h de intervalo.\n'
+    + 'Se treinar 1x no dia: cardio sempre após a musculação. Exceção: aeróbico leve pode ser feito antes sem prejuízo (mesma intensidade do AEJ). Prefira a bike após treinos de pernas.';
+}
+
+function montarSugestaoSemTeste(fc, fcRep, z) {
+  var n = NIVEIS[nivelAtual];
+  var html = '<p><strong>Rotina: ' + n.rotulo + '</strong><br>Ponto de partida conservador, sem VO2 máx e sem classe de condicionamento.</p>';
+  if (fc) {
+    html += '<p>FC máx ' + fc.fcMax + (fc.isGulati ? ' (estimada, ' + fc.formula + ')' : ' (medida)') + ' · repouso ' + fcRep
+      + ' · reserva ' + (fc.fcMax - fcRep) + ' bpm</p>';
+    if (fcRep > 100) html += '<p class="sug-warn">FC de repouso acima de 100 bpm. Peça para medir de novo ao acordar, ainda deitada. Se continuar alta, oriente procurar o médico antes de começar.</p>';
+    var acima = [];
+    if (zonaValida(z) && z.max > n.alimMax) acima.push(z.nome);
+    if (parseFloat(el('jejum-max').value) > n.jejumMax) acima.push('Aeróbico em jejum');
+    if (parseFloat(el('alim-max').value) > n.alimMax) acima.push('Aeróbico alimentada');
+    if (el('hiit-max').value !== '') acima.push('HIIT');
+    if (acima.length) html += '<p class="sug-warn">Acima do sugerido sem teste para esta rotina: ' + acima.map(esc).join(', ') + '.</p>';
+  } else {
+    html += '<p>Borg 9 a 11 = leve. Borg 12 a 13 = moderado. Confira pela tabela do teste da fala.</p>';
+  }
+  html += '<p>HIIT não é sugerido sem teste.</p>';
+  el('sug-title').textContent = 'Base da prescrição';
+  el('sug-badge').textContent = 'Sem teste';
+  el('sug-body').innerHTML = html;
+  el('sugestao-card').style.display = 'block';
+}
+
+function calcularPorEsforco() {
+  var n = NIVEIS[nivelAtual];
+  var linhas = [];
+  [['jejum', 'Aeróbico em jejum', n.borgJejum], ['alim', 'Aeróbico alimentada', n.borgAlim]].forEach(function(x) {
+    var nome = x[2] === '9 a 11' ? 'leve' : 'moderado';
+    el('lbl-' + x[0]).textContent = 'Esforço ' + nome;
+    el('res-' + x[0]).innerHTML = x[2] + '<span class="unit">Borg</span>';
+    el('row-' + x[0]).style.display = 'flex';
+    linhas.push(x[1] + ': esforço ' + nome + ', nota ' + x[2] + ' na escala de Borg (vai de 6, repouso, a 20, esforço máximo)');
+  });
+  el('row-hiit').style.display = 'none';
+  el('row-livre').style.display = 'none';
+  el('fc-badge-text').textContent = 'Por esforço, sem bpm';
+  el('note-gulati').classList.remove('show');
+  montarSugestaoSemTeste(null, null, null);
+  el('result-wrap').classList.remove('stale');
+  el('result-wrap').classList.add('show');
+  lastResult = 'INTENSIDADE DURANTE O CARDIO\n' + linhas.join('\n')
+    + '\n\nGuie-se pelo esforço, não pelo batimento do relógio.\n' + falaCopia() + '.\n' + SINAIS_PARAR
+    + '\n\n' + textoInstrucoes();
+}
+
 function calcular() {
   var err = el('error-msg');
   err.classList.remove('show');
@@ -929,8 +1149,15 @@ function calcular() {
     err.classList.add('show');
   }
 
+  if (semTeste()) {
+    if (fcConfiavel === null) { falhar('Responda à pergunta sobre remédio, arritmia e gestação.'); return; }
+    if (!nivelAtual) { falhar('Escolha a rotina de exercício dos últimos 3 meses.'); return; }
+    if (porEsforco()) { calcularPorEsforco(); return; }
+  }
+
   var fcRep = parseFloat(el('fc-rep').value);
   var fc = getFcMax();
+  if (semTeste() && (!fc || isNaN(fcRep))) { falhar('Informe a idade e a FC de repouso.'); return; }
   if (!fc || isNaN(fcRep)) { falhar(); return; }
   if (fc.fcMax <= fcRep) { falhar('A FC máxima precisa ser maior que a FC de repouso.'); return; }
 
@@ -943,6 +1170,9 @@ function calcular() {
   var algumVazio = valores.some(function(v) { return isNaN(v); });
 
   var usaModalidades = true;
+  // Sem teste, o HIIT pode ficar em branco.
+  var semHiit = semTeste() && isNaN(valores[4]) && isNaN(valores[5]);
+  if (semHiit) algumVazio = valores.slice(0, 4).some(function(v) { return isNaN(v); });
   if (algumVazio) {
     if (todosVazios && zonaValida(z)) { usaModalidades = false; }
     else { falhar(); return; }
@@ -958,6 +1188,7 @@ function calcular() {
       hiitMin: valores[4], hiitMax: valores[5]
     };
     MODALIDADES.forEach(function(m) {
+      if (semHiit && m.chave === 'hiit') return;
       var pMin = aplicado[m.chave + 'Min'], pMax = aplicado[m.chave + 'Max'];
       var rMin = karvonen(fc.fcMax, fcRep, pMin), rMax = karvonen(fc.fcMax, fcRep, pMax);
       el('lbl-' + m.chave).textContent = pMin + '% a ' + pMax + '%';
@@ -966,7 +1197,7 @@ function calcular() {
     });
   }
   MODALIDADES.forEach(function(m) {
-    el('row-' + m.chave).style.display = usaModalidades ? 'flex' : 'none';
+    el('row-' + m.chave).style.display = usaModalidades && !(semHiit && m.chave === 'hiit') ? 'flex' : 'none';
   });
 
   var rowLivre = el('row-livre');
@@ -983,20 +1214,29 @@ function calcular() {
   el('fc-badge-text').textContent = (fc.isGulati ? 'FC máx est.: ' : 'FC máx medida: ') + fc.fcMax + ' bpm';
   el('note-gulati').classList.toggle('show', fc.isGulati);
 
-  montarSugestao(fc, fcRep, aplicado, z);
+  el('note-gulati-txt').textContent = semTeste()
+    ? 'FC máxima estimada pela idade (' + fc.formula + '). A real pode ser mais de 10 bpm diferente, para cima ou para baixo. Se o esforço não bater com a faixa, vale o esforço: ajuste pelo teste da fala.'
+    : 'FC máxima estimada pela fórmula Gulati. Substituir pelo valor medido no Cooper no próximo ciclo.';
+
+  if (semTeste()) {
+    montarSugestaoSemTeste(fc, fcRep, z);
+  } else {
+    el('sug-title').textContent = 'Sugestão pelo teste';
+    montarSugestao(fc, fcRep, aplicado, z);
+  }
 
   var wrap = el('result-wrap');
   wrap.classList.remove('stale');
   wrap.classList.add('show');
 
   var t = getTesteAtual();
-  var instrucoes = 'Se treinar 2x no dia: cardio na 1ª sessão, musculação na 2ª, com no mínimo 6h de intervalo.\n'
-    + 'Se treinar 1x no dia: cardio sempre após a musculação. Exceção: aeróbico leve pode ser feito antes sem prejuízo (zona de bpm do AEJ). Prefira a bike após treinos de pernas.';
+  var instrucoes = textoInstrucoes();
 
   lastResult = 'ZONAS DE INTENSIDADE DURANTE O CARDIO'
     + (t ? '\nVO2 máx estimado: ' + t.vo2.toFixed(1) + ' ml/kg/min' : '')
     + (t ? t.copia : '')
     + '\n' + linhasCopia.join('\n')
+    + (semTeste() ? '\n\n' + falaCopia() + ', mesmo dentro do bpm.\n' + SINAIS_PARAR : '')
     + '\n\n' + instrucoes;
 }
 
